@@ -47,6 +47,7 @@ func _draw() -> void:
 		draw_rect(Rect2(28, y, 3.0 * value, 28), bar[2])
 		draw_string(font, Vector2(38, y + 21), "%s %d" % [bar[0], ceili(value)], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 		y += 38.0
+	draw_string(font, Vector2(size.x - 150, 40), "FPS %d" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 	var home := "At base - refilling oxygen" if survival.at_base else "Base: %d m" % roundi(base_distance)
 	draw_string(font, Vector2(28, y + 24), home, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 	if collect_kind != "":

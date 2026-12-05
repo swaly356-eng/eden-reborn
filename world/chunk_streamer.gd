@@ -5,7 +5,7 @@ const Scenery := preload("res://world/scenery.gd")
 const Pickup := preload("res://world/pickup.gd")
 
 const CHUNK_SIZE := 64.0
-const CELLS := 32
+const CELLS := 24
 const RADIUS := 2
 
 var target: Node3D
@@ -35,8 +35,6 @@ func _init() -> void:
 	grain.seamless = true
 	grain.color_ramp = ramp
 	_material.albedo_texture = grain
-	_material.uv1_triplanar = true
-	_material.uv1_world_triplanar = true
 	_material.uv1_scale = Vector3.ONE * 0.12
 	_material.vertex_color_use_as_albedo = true
 	_material.roughness = 1.0
@@ -82,6 +80,7 @@ func _build_chunk(key: Vector2i) -> StaticBody3D:
 			var wz := origin.y + z * step
 			var wy := height_at(wx, wz)
 			surface.set_color(_ground_color(wx, wy, wz))
+			surface.set_uv(Vector2(wx, wz))
 			surface.add_vertex(Vector3(wx, wy, wz))
 	for z in CELLS:
 		for x in CELLS:
