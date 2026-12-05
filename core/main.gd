@@ -28,7 +28,7 @@ func _ready() -> void:
 	add_child(player)
 
 	var title := Label.new()
-	title.text = "EDEN REBORN - Build 3: Survival\nLeft: move   Right: look"
+	title.text = "EDEN REBORN - Build 4: Camera fix\nLeft: move   Right: look"
 	title.position = Vector2(32, 24)
 	layer.add_child(title)
 	title.position = Vector2(28, 16)
