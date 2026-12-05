@@ -1,6 +1,7 @@
 extends Node3D
 ## Loads terrain chunks around the target and frees distant ones.
 
+const Scenery := preload("res://world/scenery.gd")
 const Pickup := preload("res://world/pickup.gd")
 
 const CHUNK_SIZE := 64.0
@@ -12,23 +13,45 @@ var collected: Dictionary = {}
 var _chunks: Dictionary = {}
 var _noise := FastNoiseLite.new()
 var _material := StandardMaterial3D.new()
-var _rock_material := StandardMaterial3D.new()
-var _rock_mesh := SphereMesh.new()
+var _hills := FastNoiseLite.new()
+var _tint := FastNoiseLite.new()
+var _scenery := Scenery.new()
 
 func _init() -> void:
 	_noise.seed = 2026
 	_noise.frequency = 0.012
-	_material.albedo_color = Color(0.66, 0.4, 0.24)
+	_hills.seed = 77
+	_hills.frequency = 0.006
+	_hills.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	_tint.seed = 5
+	_tint.frequency = 0.035
+	var grain_noise := FastNoiseLite.new()
+	grain_noise.frequency = 0.08
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.78, 0.78, 0.78))
+	ramp.set_color(1, Color(1.08, 1.08, 1.08))
+	var grain := NoiseTexture2D.new()
+	grain.noise = grain_noise
+	grain.seamless = true
+	grain.color_ramp = ramp
+	_material.albedo_texture = grain
+	_material.uv1_triplanar = true
+	_material.uv1_world_triplanar = true
+	_material.uv1_scale = Vector3.ONE * 0.12
+	_material.vertex_color_use_as_albedo = true
 	_material.roughness = 1.0
-	_rock_material.albedo_color = Color(0.36, 0.2, 0.14)
-	_rock_material.roughness = 1.0
-	_rock_mesh.radius = 1.0
-	_rock_mesh.height = 1.4
-	_rock_mesh.radial_segments = 7
-	_rock_mesh.rings = 3
 
+## Gentle dunes near the base, rising into ridges farther away.
 func height_at(x: float, z: float) -> float:
-	return _noise.get_noise_2d(x, z) * 7.0
+	var distance := Vector2(x, z).length()
+	var ridge := maxf(_hills.get_noise_2d(x, z), 0.0)
+	var mountains := ridge * ridge * 30.0 * smoothstep(40.0, 130.0, distance)
+	return _noise.get_noise_2d(x, z) * 6.0 + mountains
+
+func _ground_color(x: float, y: float, z: float) -> Color:
+	var patch := clampf(_tint.get_noise_2d(x, z) * 1.6 + 0.5, 0.0, 1.0)
+	var color := Color(0.52, 0.27, 0.17).lerp(Color(0.76, 0.49, 0.28), patch)
+	return color.lerp(Color(0.34, 0.19, 0.19), smoothstep(4.0, 13.0, y))
 
 func _process(_delta: float) -> void:
 	if target:
@@ -57,7 +80,9 @@ func _build_chunk(key: Vector2i) -> StaticBody3D:
 		for x in CELLS + 1:
 			var wx := origin.x + x * step
 			var wz := origin.y + z * step
-			surface.add_vertex(Vector3(wx, height_at(wx, wz), wz))
+			var wy := height_at(wx, wz)
+			surface.set_color(_ground_color(wx, wy, wz))
+			surface.add_vertex(Vector3(wx, wy, wz))
 	for z in CELLS:
 		for x in CELLS:
 			var i := z * (CELLS + 1) + x
@@ -74,26 +99,10 @@ func _build_chunk(key: Vector2i) -> StaticBody3D:
 	var collision := CollisionShape3D.new()
 	collision.shape = mesh.create_trimesh_shape()
 	body.add_child(collision)
-	_add_rocks(body, key, origin)
+	_scenery.scatter(body, self, key, origin, CHUNK_SIZE)
 	_add_pickups(body, key, origin)
 	add_child(body)
 	return body
-
-## Rocks give a sense of motion. The same chunk always gets the same rocks.
-func _add_rocks(parent: Node3D, key: Vector2i, origin: Vector2) -> void:
-	var random := RandomNumberGenerator.new()
-	random.seed = hash(key)
-	for i in 12:
-		var x := origin.x + random.randf() * CHUNK_SIZE
-		var z := origin.y + random.randf() * CHUNK_SIZE
-		var size := random.randf_range(0.2, 1.1)
-		var rock := MeshInstance3D.new()
-		rock.mesh = _rock_mesh
-		rock.material_override = _rock_material
-		rock.position = Vector3(x, height_at(x, z) + size * 0.2, z)
-		rock.scale = Vector3.ONE * size
-		rock.rotation.y = random.randf() * TAU
-		parent.add_child(rock)
 
 ## Two supplies per chunk, plus two beside the start. Collected ones stay gone.
 func _add_pickups(parent: Node3D, key: Vector2i, origin: Vector2) -> void:
