@@ -7,6 +7,7 @@ const TouchControls := preload("res://input/touch_controls.gd")
 
 func _ready() -> void:
 	_build_sky_and_sun()
+	get_viewport().scaling_3d_scale = 0.75
 	var world := ChunkStreamer.new()
 	add_child(world)
 
@@ -23,7 +24,7 @@ func _ready() -> void:
 	add_child(player)
 
 	var title := Label.new()
-	title.text = "EDEN REBORN - Milestone 1\nLeft: move   Right: look"
+	title.text = "EDEN REBORN - First person\nLeft: move   Right: look"
 	title.position = Vector2(32, 24)
 	layer.add_child(title)
 

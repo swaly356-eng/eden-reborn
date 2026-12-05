@@ -9,26 +9,36 @@ var target: Node3D
 var _chunks: Dictionary = {}
 var _noise := FastNoiseLite.new()
 var _material := StandardMaterial3D.new()
+var _rock_material := StandardMaterial3D.new()
+var _rock_mesh := SphereMesh.new()
 
 func _init() -> void:
 	_noise.seed = 2026
 	_noise.frequency = 0.012
 	_material.albedo_color = Color(0.66, 0.4, 0.24)
 	_material.roughness = 1.0
+	_rock_material.albedo_color = Color(0.36, 0.2, 0.14)
+	_rock_material.roughness = 1.0
+	_rock_mesh.radius = 1.0
+	_rock_mesh.height = 1.4
+	_rock_mesh.radial_segments = 7
+	_rock_mesh.rings = 3
 
 func height_at(x: float, z: float) -> float:
 	return _noise.get_noise_2d(x, z) * 7.0
 
 func _process(_delta: float) -> void:
 	if target:
-		update_chunks(target.position)
+		update_chunks(target.position, 1)
 
-func update_chunks(center: Vector3) -> void:
+## budget limits how many chunks are built per call, to avoid frame hitches.
+func update_chunks(center: Vector3, budget := 100) -> void:
 	var here := Vector2i(floori(center.x / CHUNK_SIZE), floori(center.z / CHUNK_SIZE))
 	for x in range(here.x - RADIUS, here.x + RADIUS + 1):
 		for z in range(here.y - RADIUS, here.y + RADIUS + 1):
 			var key := Vector2i(x, z)
-			if not _chunks.has(key):
+			if budget > 0 and not _chunks.has(key):
+				budget -= 1
 				_chunks[key] = _build_chunk(key)
 	for key: Vector2i in _chunks.keys():
 		if absi(key.x - here.x) > RADIUS + 1 or absi(key.y - here.y) > RADIUS + 1:
@@ -61,5 +71,22 @@ func _build_chunk(key: Vector2i) -> StaticBody3D:
 	var collision := CollisionShape3D.new()
 	collision.shape = mesh.create_trimesh_shape()
 	body.add_child(collision)
+	_add_rocks(body, key, origin)
 	add_child(body)
 	return body
+
+## Rocks give a sense of motion. The same chunk always gets the same rocks.
+func _add_rocks(parent: Node3D, key: Vector2i, origin: Vector2) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(key)
+	for i in 12:
+		var x := origin.x + random.randf() * CHUNK_SIZE
+		var z := origin.y + random.randf() * CHUNK_SIZE
+		var size := random.randf_range(0.2, 1.1)
+		var rock := MeshInstance3D.new()
+		rock.mesh = _rock_mesh
+		rock.material_override = _rock_material
+		rock.position = Vector3(x, height_at(x, z) + size * 0.2, z)
+		rock.scale = Vector3.ONE * size
+		rock.rotation.y = random.randf() * TAU
+		parent.add_child(rock)
