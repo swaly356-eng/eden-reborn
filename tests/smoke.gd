@@ -80,6 +80,20 @@ func _initialize() -> void:
 	survival.tick(1.0)
 	ok = _check(survival.health == 100.0 and player.position == game.spawn, "death returns to base") and ok
 
+	var yaw := camera.rotation.y
+	_touch(controls, 3, right, true)
+	_drag(controls, 3, right + Vector2(-400, 300), Vector2(-400, 300))
+	for i in 20:
+		await process_frame
+	ok = _check(absf(camera.rotation.y - yaw) < 0.05, "impossible finger jump is ignored") and ok
+	_touch(controls, 3, right, false)
+
+	for i in 60:
+		await process_frame
+		await physics_frame
+	var gap := camera.global_position - player.global_position
+	ok = _check(Vector2(gap.x, gap.z).length() < 0.2 and absf(gap.y - 1.65) < 0.2, "camera stays at the head") and ok
+
 	print("SMOKE OK" if ok else "SMOKE FAILED")
 	quit(0 if ok else 1)
 

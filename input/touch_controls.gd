@@ -2,6 +2,7 @@ extends Control
 ## Left half: floating joystick. Right half: drag to look.
 
 const STICK_RADIUS := 110.0
+const MAX_LOOK_STEP := 180.0
 
 var move := Vector2.ZERO
 var _look := Vector2.ZERO
@@ -9,6 +10,7 @@ var _move_finger := -1
 var _look_finger := -1
 var _origin := Vector2.ZERO
 var _knob := Vector2.ZERO
+var _look_last := Vector2.ZERO
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -34,6 +36,7 @@ func _input(event: InputEvent) -> void:
 				move = Vector2.ZERO
 			else:
 				_look_finger = event.index
+				_look_last = event.position
 		elif event.index == _move_finger:
 			_release_move()
 		elif event.index == _look_finger:
@@ -46,7 +49,12 @@ func _input(event: InputEvent) -> void:
 			move = offset / STICK_RADIUS
 			queue_redraw()
 		elif event.index == _look_finger:
-			_look += event.relative
+			# Measure from our own last position and drop impossible jumps, which
+			# can appear when browsers mix up two fingers.
+			var step: Vector2 = event.position - _look_last
+			_look_last = event.position
+			if step.length() <= MAX_LOOK_STEP:
+				_look += step
 
 func _release_move() -> void:
 	_move_finger = -1

@@ -23,10 +23,13 @@ func _ready() -> void:
 	add_child(collision)
 	floor_snap_length = 0.5
 
-	_camera.position.y = EYE_HEIGHT
+	# The camera follows on its own so terrain bumps can be smoothed out.
+	_camera.top_level = true
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_camera.fov = 70.0
 	_camera.far = 200.0
 	add_child(_camera)
+	_camera.global_position = global_position + Vector3.UP * EYE_HEIGHT
 	_camera.make_current()
 
 # Looking runs every rendered frame so it stays smooth.
@@ -37,6 +40,16 @@ func _process(delta: float) -> void:
 	var weight := 1.0 - exp(-LOOK_SMOOTHING * delta)
 	_camera.rotation.y = lerp_angle(_camera.rotation.y, _target_yaw, weight)
 	_camera.rotation.x = lerpf(_camera.rotation.x, _target_pitch, weight)
+	_follow(delta)
+
+func _follow(delta: float) -> void:
+	var eye := get_global_transform_interpolated().origin + Vector3.UP * EYE_HEIGHT
+	var height := _camera.global_position.y
+	if absf(eye.y - height) > 2.0:
+		height = eye.y
+	else:
+		height = lerpf(height, eye.y, 1.0 - exp(-10.0 * delta))
+	_camera.global_position = Vector3(eye.x, height, eye.z)
 
 func _physics_process(delta: float) -> void:
 	var stick: Vector2 = controls.move

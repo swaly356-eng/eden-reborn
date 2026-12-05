@@ -38,5 +38,6 @@ func collect() -> void:
 
 func _respawn() -> void:
 	player.position = spawn
+	player.reset_physics_interpolation()
 	player.velocity = Vector3.ZERO
 	hud.show_message("You collapsed. Rescued to base.")

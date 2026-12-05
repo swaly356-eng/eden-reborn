@@ -3,7 +3,7 @@ extends Node
 
 signal died
 
-const OXYGEN_DRAIN := 100.0 / 150.0
+const OXYGEN_DRAIN := 100.0 / 100.0
 const WATER_DRAIN := 100.0 / 300.0
 const FOOD_DRAIN := 100.0 / 450.0
 const OXYGEN_REFILL := 25.0
