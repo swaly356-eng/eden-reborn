@@ -31,8 +31,8 @@ func _make_rock(noise_seed: int) -> ArrayMesh:
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
-	sphere.radial_segments = 11
-	sphere.rings = 7
+	sphere.radial_segments = 8
+	sphere.rings = 5
 	var arrays := sphere.get_mesh_arrays()
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
@@ -52,16 +52,16 @@ func scatter(parent: Node3D, world: Node3D, key: Vector2i, origin: Vector2, size
 	# Pebbles and boulders, drawn in batches to stay fast on mobile.
 	for mesh in rocks:
 		var small: Array[Transform3D] = []
-		for i in 45:
+		for i in 14:
 			var at := origin + Vector2(random.randf(), random.randf()) * size
-			var scale := random.randf_range(0.08, 0.3) if i > 5 else random.randf_range(0.5, 1.4)
+			var scale := random.randf_range(0.08, 0.3) if i > 2 else random.randf_range(0.5, 1.4)
 			small.append(_place(world, random, at, Vector3(scale, scale * 0.65, scale), scale * 0.1))
 		_batch(parent, mesh, small)
 	# Crystal clusters.
 	var shards: Array[Transform3D] = []
 	for cluster in 2:
 		var middle := origin + Vector2(random.randf(), random.randf()) * size
-		for i in 6:
+		for i in 4:
 			var at := middle + Vector2(random.randf_range(-1.2, 1.2), random.randf_range(-1.2, 1.2))
 			var scale := random.randf_range(0.4, 1.3)
 			var shard := _place(world, random, at, Vector3.ONE * scale, scale * 0.5)
@@ -100,4 +100,5 @@ func _batch(parent: Node3D, mesh: Mesh, transforms: Array[Transform3D]) -> void:
 		multi.set_instance_transform(i, transforms[i])
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = multi
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)

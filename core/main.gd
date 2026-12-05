@@ -11,7 +11,7 @@ const Hud := preload("res://ui/hud.gd")
 
 func _ready() -> void:
 	_build_sky_and_sun()
-	get_viewport().scaling_3d_scale = 0.75
+	get_viewport().scaling_3d_scale = 0.65
 	var world := ChunkStreamer.new()
 	add_child(world)
 
@@ -28,7 +28,7 @@ func _ready() -> void:
 	add_child(player)
 
 	var title := Label.new()
-	title.text = "EDEN REBORN - Build 5: New world\nLeft: move   Right: look"
+	title.text = "EDEN REBORN - Build 6: Models and speed\nLeft: move   Right: look"
 	title.position = Vector2(32, 24)
 	layer.add_child(title)
 	title.position = Vector2(28, 16)
@@ -78,5 +78,6 @@ func _build_sky_and_sun() -> void:
 	sun.light_color = Color(1.0, 0.84, 0.66)
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 60.0
+	sun.directional_shadow_max_distance = 30.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
