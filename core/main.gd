@@ -1,0 +1,55 @@
+extends Node3D
+## Composition root: creates the systems and connects them.
+
+const Astronaut := preload("res://player/astronaut.gd")
+const ChunkStreamer := preload("res://world/chunk_streamer.gd")
+const TouchControls := preload("res://input/touch_controls.gd")
+
+func _ready() -> void:
+	_build_sky_and_sun()
+	var world := ChunkStreamer.new()
+	add_child(world)
+
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var controls := TouchControls.new()
+	layer.add_child(controls)
+
+	var player := Astronaut.new()
+	player.controls = controls
+	player.position = Vector3(0, world.height_at(0, 0) + 2.0, 0)
+	world.target = player
+	world.update_chunks(player.position)
+	add_child(player)
+
+	var title := Label.new()
+	title.text = "EDEN REBORN - Milestone 1\nLeft: move   Right: look"
+	title.position = Vector2(32, 24)
+	layer.add_child(title)
+
+func _build_sky_and_sun() -> void:
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.45, 0.22, 0.14)
+	sky_material.sky_horizon_color = Color(0.85, 0.55, 0.35)
+	sky_material.ground_horizon_color = Color(0.85, 0.55, 0.35)
+	sky_material.ground_bottom_color = Color(0.3, 0.17, 0.1)
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.8, 0.52, 0.34)
+	env.fog_density = 0.006
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env
+	add_child(world_env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-42, 35, 0)
+	sun.light_color = Color(1.0, 0.88, 0.72)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 60.0
+	add_child(sun)

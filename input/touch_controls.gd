@@ -1,0 +1,49 @@
+extends Control
+## Left half: floating joystick. Right half: drag to look.
+
+const STICK_RADIUS := 110.0
+
+var move := Vector2.ZERO
+var _look := Vector2.ZERO
+var _move_finger := -1
+var _look_finger := -1
+var _origin := Vector2.ZERO
+var _knob := Vector2.ZERO
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func take_look() -> Vector2:
+	var value := _look
+	_look = Vector2.ZERO
+	return value
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if event.position.x < size.x * 0.5 and _move_finger == -1:
+				_move_finger = event.index
+				_origin = event.position
+				_knob = event.position
+			elif event.position.x >= size.x * 0.5 and _look_finger == -1:
+				_look_finger = event.index
+		elif event.index == _move_finger:
+			_move_finger = -1
+			move = Vector2.ZERO
+		elif event.index == _look_finger:
+			_look_finger = -1
+		queue_redraw()
+	elif event is InputEventScreenDrag:
+		if event.index == _move_finger:
+			var offset: Vector2 = (event.position - _origin).limit_length(STICK_RADIUS)
+			_knob = _origin + offset
+			move = offset / STICK_RADIUS
+			queue_redraw()
+		elif event.index == _look_finger:
+			_look += event.relative
+
+func _draw() -> void:
+	if _move_finger != -1:
+		draw_circle(_origin, STICK_RADIUS, Color(1, 1, 1, 0.15))
+		draw_circle(_knob, 45.0, Color(1, 1, 1, 0.5))

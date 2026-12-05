@@ -1,0 +1,49 @@
+name: Test and publish web build
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+env:
+  V: "4.7.2"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get official Godot
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$V-stable
+          curl -sSfL -o /tmp/godot.zip $base/Godot_v$V-stable_linux.x86_64.zip
+          curl -sSfL -o /tmp/templates.tpz $base/Godot_v$V-stable_export_templates.tpz
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          dir=$HOME/.local/share/godot/export_templates/$V.stable
+          mkdir -p $dir && unzip -q -j /tmp/templates.tpz -d $dir
+          echo "GODOT=/tmp/godot/Godot_v$V-stable_linux.x86_64" >> $GITHUB_ENV
+      - name: Import and test
+        run: |
+          $GODOT --headless --import
+          timeout 120 $GODOT --headless -s tests/smoke.gd 2>&1 | tee test.log
+          grep -q "SMOKE OK" test.log
+          ! grep -q "SCRIPT ERROR" test.log
+      - name: Export web
+        run: |
+          mkdir -p build/web
+          $GODOT --headless --export-release Web build/web/index.html
+          test -f build/web/index.wasm
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
