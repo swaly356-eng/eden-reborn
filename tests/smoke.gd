@@ -33,6 +33,15 @@ func _initialize() -> void:
 		await physics_frame
 	ok = _check(camera.rotation.y < -0.2, "right drag turns the view") and ok
 
+	# Finger 1 is never released; a new finger must still be able to look.
+	var before := camera.rotation.y
+	_touch(controls, 2, right, true)
+	_drag(controls, 2, right + Vector2(100, 0), Vector2(100, 0))
+	for i in 30:
+		await process_frame
+		await physics_frame
+	ok = _check(camera.rotation.y < before - 0.2, "look recovers from a lost release") and ok
+
 	print("SMOKE OK" if ok else "SMOKE FAILED")
 	quit(0 if ok else 1)
 

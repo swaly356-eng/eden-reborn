@@ -22,15 +22,20 @@ func take_look() -> Vector2:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			if event.position.x < size.x * 0.5 and _move_finger == -1:
+			# The newest touch on a side takes over, so a lost release cannot lock it.
+			if event.index == _move_finger:
+				_release_move()
+			if event.index == _look_finger:
+				_look_finger = -1
+			if event.position.x < size.x * 0.5:
 				_move_finger = event.index
 				_origin = event.position
 				_knob = event.position
-			elif event.position.x >= size.x * 0.5 and _look_finger == -1:
+				move = Vector2.ZERO
+			else:
 				_look_finger = event.index
 		elif event.index == _move_finger:
-			_move_finger = -1
-			move = Vector2.ZERO
+			_release_move()
 		elif event.index == _look_finger:
 			_look_finger = -1
 		queue_redraw()
@@ -42,6 +47,17 @@ func _input(event: InputEvent) -> void:
 			queue_redraw()
 		elif event.index == _look_finger:
 			_look += event.relative
+
+func _release_move() -> void:
+	_move_finger = -1
+	move = Vector2.ZERO
+
+## Releases can be lost when the app is interrupted, so drop all fingers then.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_release_move()
+		_look_finger = -1
+		queue_redraw()
 
 func _draw() -> void:
 	if _move_finger != -1:
