@@ -42,6 +42,44 @@ func _initialize() -> void:
 		await physics_frame
 	ok = _check(camera.rotation.y < before - 0.2, "look recovers from a lost release") and ok
 
+	var survival: Node
+	var game: Node
+	for child in main.get_children():
+		if "oxygen" in child:
+			survival = child
+		if child.has_method("collect"):
+			game = child
+	player.position = Vector3(60, 15, 60)
+	survival.oxygen = 50.0
+	for i in 30:
+		await process_frame
+		await physics_frame
+	ok = _check(survival.oxygen < 50.0, "oxygen drains away from base") and ok
+	player.position = game.spawn
+	var low: float = survival.oxygen
+	for i in 30:
+		await process_frame
+		await physics_frame
+	ok = _check(survival.oxygen > low, "oxygen refills at base") and ok
+
+	player.position = Vector3(6, game.spawn.y, 4)
+	survival.water = 10.0
+	for i in 5:
+		await process_frame
+	var button: Vector2 = game.hud.button_rect().get_center()
+	var press := InputEventScreenTouch.new()
+	press.pressed = true
+	press.position = button
+	game.hud._input(press)
+	ok = _check(survival.water > 45.0, "collect button gives water") and ok
+
+	survival.oxygen = 0.0
+	survival.health = 0.01
+	player.position = Vector3(60, 15, 60)
+	survival.at_base = false
+	survival.tick(1.0)
+	ok = _check(survival.health == 100.0 and player.position == game.spawn, "death returns to base") and ok
+
 	print("SMOKE OK" if ok else "SMOKE FAILED")
 	quit(0 if ok else 1)
 

@@ -4,6 +4,10 @@ extends Node3D
 const Astronaut := preload("res://player/astronaut.gd")
 const ChunkStreamer := preload("res://world/chunk_streamer.gd")
 const TouchControls := preload("res://input/touch_controls.gd")
+const Survival := preload("res://survival/survival.gd")
+const SurvivalGame := preload("res://survival/survival_game.gd")
+const Base := preload("res://world/base.gd")
+const Hud := preload("res://ui/hud.gd")
 
 func _ready() -> void:
 	_build_sky_and_sun()
@@ -24,9 +28,29 @@ func _ready() -> void:
 	add_child(player)
 
 	var title := Label.new()
-	title.text = "EDEN REBORN - First person\nLeft: move   Right: look"
+	title.text = "EDEN REBORN - Build 3: Survival\nLeft: move   Right: look"
 	title.position = Vector2(32, 24)
 	layer.add_child(title)
+	title.position = Vector2(28, 16)
+
+	var base := Base.new()
+	base.position = Vector3(0, world.height_at(0, -6), -6)
+	add_child(base)
+
+	var survival := Survival.new()
+	add_child(survival)
+	var hud := Hud.new()
+	hud.survival = survival
+	layer.add_child(hud)
+
+	var game := SurvivalGame.new()
+	game.player = player
+	game.base = base
+	game.world = world
+	game.survival = survival
+	game.hud = hud
+	game.spawn = player.position
+	add_child(game)
 
 func _build_sky_and_sun() -> void:
 	var sky_material := ProceduralSkyMaterial.new()

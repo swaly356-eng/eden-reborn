@@ -1,11 +1,14 @@
 extends Node3D
 ## Loads terrain chunks around the target and frees distant ones.
 
+const Pickup := preload("res://world/pickup.gd")
+
 const CHUNK_SIZE := 64.0
 const CELLS := 32
 const RADIUS := 2
 
 var target: Node3D
+var collected: Dictionary = {}
 var _chunks: Dictionary = {}
 var _noise := FastNoiseLite.new()
 var _material := StandardMaterial3D.new()
@@ -72,6 +75,7 @@ func _build_chunk(key: Vector2i) -> StaticBody3D:
 	collision.shape = mesh.create_trimesh_shape()
 	body.add_child(collision)
 	_add_rocks(body, key, origin)
+	_add_pickups(body, key, origin)
 	add_child(body)
 	return body
 
@@ -90,3 +94,23 @@ func _add_rocks(parent: Node3D, key: Vector2i, origin: Vector2) -> void:
 		rock.scale = Vector3.ONE * size
 		rock.rotation.y = random.randf() * TAU
 		parent.add_child(rock)
+
+## Two supplies per chunk, plus two beside the start. Collected ones stay gone.
+func _add_pickups(parent: Node3D, key: Vector2i, origin: Vector2) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(key) + 1
+	var spots: Array[Vector2] = []
+	for i in 2:
+		spots.append(origin + Vector2(random.randf(), random.randf()) * CHUNK_SIZE)
+	if key == Vector2i.ZERO:
+		spots.append(Vector2(6, 4))
+		spots.append(Vector2(9, 4))
+	for i in spots.size():
+		var id := "%d,%d,%d" % [key.x, key.y, i]
+		if collected.has(id):
+			continue
+		var pickup := Pickup.new()
+		pickup.id = id
+		pickup.kind = "water" if i % 2 == 0 else "food"
+		pickup.position = Vector3(spots[i].x, height_at(spots[i].x, spots[i].y) + 0.45, spots[i].y)
+		parent.add_child(pickup)
